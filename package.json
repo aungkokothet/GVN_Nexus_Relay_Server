@@ -1,0 +1,31 @@
+{
+  "name": "loyaltyapp-api-refactor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate:dev": "prisma migrate dev",
+    "prisma:studio": "prisma studio",
+    "verify:lifecycle": "tsx scripts/verify-customer-lifecycle.ts"
+  },
+  "dependencies": {
+    "@fastify/swagger": "^8.14.0",
+    "@fastify/swagger-ui": "^2.0.1",
+    "@prisma/client": "^6.18.0",
+    "all": "^0.0.0",
+    "dotenv": "^17.3.1",
+    "fastify": "^4.28.0",
+    "prisma": "^6.18.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.6.3"
+  }
+}
+

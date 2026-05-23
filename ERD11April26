@@ -1,0 +1,202 @@
+erDiagram
+    %% =========================
+    %% CORE TENANT
+    %% =========================
+    MERCHANT ||--o{ MERCHANT_EMPLOYEE : has
+    MERCHANT ||--o{ MERCHANT_CUSTOMER : owns
+    MOBILE_APP_USER ||--o{ MERCHANT_CUSTOMER : linked
+
+    %% =========================
+    %% WALLET PROVISIONING
+    %% =========================
+    MERCHANT_CUSTOMER ||--o| CUSTOMER_WALLET_ACCESS : has
+    CUSTOMER_WALLET_ACCESS ||--|| WALLET : represents
+
+    %% =========================
+    %% DAPP EXPORT / IMPORT FLOW
+    %% =========================
+    MERCHANT ||--o{ CUSTOMER_EXPORT_BATCH : creates
+    CUSTOMER_EXPORT_BATCH ||--o{ CUSTOMER_EXPORT_ITEM : contains
+    MERCHANT_CUSTOMER ||--o{ CUSTOMER_EXPORT_ITEM : exported_as
+
+    MERCHANT ||--o{ CUSTOMER_PROVISIONING_IMPORT_BATCH : uploads
+    CUSTOMER_PROVISIONING_IMPORT_BATCH ||--o{ CUSTOMER_PROVISIONING_IMPORT_ITEM : contains
+    MERCHANT_CUSTOMER ||--o{ CUSTOMER_PROVISIONING_IMPORT_ITEM : provisioned_for
+    CUSTOMER_PROVISIONING_IMPORT_ITEM ||--o| CUSTOMER_WALLET_ACCESS : imports_to
+
+    %% =========================
+    %% PRODUCT & ORDER SYSTEM
+    %% =========================
+    MERCHANT ||--o{ PRODUCT : lists
+    MOBILE_APP_USER ||--o{ CATALOG_ORDER : places
+    MERCHANT ||--o{ CATALOG_ORDER : receives
+    CATALOG_ORDER ||--o{ CATALOG_ORDER_ITEM : contains
+    PRODUCT ||--o{ CATALOG_ORDER_ITEM : referenced_by
+
+    %% =========================
+    %% ENTITIES
+    %% =========================
+
+    MERCHANT {
+        string id PK
+        string name
+        string apiKey UK
+        string assetCode UK
+        string network
+        string status
+        string configJson
+        string createdAt
+        string updatedAt
+    }
+
+    MERCHANT_EMPLOYEE {
+        string id PK
+        string merchantId FK
+        string externalEmployeeId
+        string internalEmployeeId UK
+        string displayName
+        string email
+        string phoneNumber
+        string role
+        string status
+        string createdAt
+        string updatedAt
+    }
+
+    MOBILE_APP_USER {
+        string id PK
+        string firstName
+        string lastName
+        string email
+        string phone UK
+        string passwordHash
+        string createdAt
+        string updatedAt
+    }
+
+    MERCHANT_CUSTOMER {
+        string id PK
+        string merchantId FK
+        string externalCustomerId
+        string internalUserId UK
+        string displayName
+        string email
+        string phoneNumber
+        string lifecycleState
+        string refId1
+        string refId2
+        float pointsBalance
+        float totalPointsEarned
+        float totalPointsRedeemed
+        string lastActivityAt
+        string createdAt
+        string updatedAt
+    }
+
+    WALLET {
+        string id PK
+        string userId UK
+        string publicKey
+        string network
+        string status
+        string createdAt
+    }
+
+    CUSTOMER_WALLET_ACCESS {
+        string id PK
+        string merchantCustomerId FK
+        string walletId FK
+        string publicKey
+        string encryptedSecret
+        string encryptedRecoveryPhrase
+        string derivationPath
+        string assetCode
+        string network
+        string status
+        string provisionedAt
+        string importedAt
+    }
+
+    CUSTOMER_EXPORT_BATCH {
+        string id PK
+        string merchantId FK
+        string exportedByEmployeeId
+        string exportedAt
+    }
+
+    CUSTOMER_EXPORT_ITEM {
+        string id PK
+        string batchId FK
+        string merchantCustomerId FK
+        string customerId
+        string name
+        string phone
+        string email
+        string refId1
+        string refId2
+        string status
+        float pointsBalance
+        string createdAt
+    }
+
+    CUSTOMER_PROVISIONING_IMPORT_BATCH {
+        string id PK
+        string merchantId FK
+        string importedByEmployeeId
+        string importedAt
+    }
+
+    CUSTOMER_PROVISIONING_IMPORT_ITEM {
+        string id PK
+        string batchId FK
+        string merchantCustomerId FK
+        string customerId
+        string customerName
+        string phone
+        string publicKey
+        string encryptedSecret
+        string encryptedRecoveryPhrase
+        string derivationPath
+        string assetCode
+        string importedAt
+    }
+
+    PRODUCT {
+        string id PK
+        string merchantId FK
+        string name
+        string description
+        string image
+        int price
+        string isCard
+        string metaJson
+        string createdAt
+        string updatedAt
+    }
+
+    CATALOG_ORDER {
+        string id PK
+        string userId FK
+        string merchantId FK
+        string status
+        string billingPhoneNumber
+        string remark
+        string createdAt
+        string updatedAt
+    }
+
+    CATALOG_ORDER_ITEM {
+        string id PK
+        string orderId FK
+        string productId FK
+        string productName
+        string productImage
+        float unitPrice
+        float discountPrice
+        float finalPrice
+        float totalAmount
+        string currency
+        string productMetaSnapshot
+        int quantity
+        string status
+    }

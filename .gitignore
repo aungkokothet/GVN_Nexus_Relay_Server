@@ -1,0 +1,14 @@
+dist/
+.env
+prisma/dev.db
+prisma/dev.db-journal
+node_modules/
+CustomerMobileApp/
+MerchantFrontEnd/.env
+MerchantFrontEnd/dist/
+MerchantFrontEnd/node_modules/
+MerchantFrontEnd/
+.early.coverage/
+tmp-customer-access/
+tmp-import-check/
+tmp-customer-access.zip

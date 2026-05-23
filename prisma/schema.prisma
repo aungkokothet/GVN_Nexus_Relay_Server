@@ -1,0 +1,314 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WalletStatus {
+  CREATED
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum WalletNetwork {
+  TESTNET
+  MAINNET
+}
+
+enum WalletType {
+  USER
+  ISSUER
+  TREASURY
+  SYSTEM
+}
+
+enum MerchantStatus {
+  CREATED
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum MerchantActorStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum MerchantEmployeeRole {
+  OWNER
+  ADMIN
+  MANAGER
+  CASHIER
+  STAFF
+}
+
+enum ProductType {
+  STANDARD
+  LOYALTY_CARD
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  DELETED
+}
+
+enum CatalogOrderStatus {
+  PENDING
+  DELIVERED
+  CANCELLED
+}
+
+enum OwnedLoyaltyCardStatus {
+  ACTIVE
+  CANCELLED
+  REVOKED
+}
+
+model Wallet {
+  id              String         @id
+  userId          String         @unique
+  publicKey       String
+  status          WalletStatus
+  network         WalletNetwork
+  walletType      WalletType     @default(USER)
+  lastUsedAt      DateTime?
+  suspendedReason String?
+  metadata        String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  sensitiveData   SensitiveData?
+
+  @@index([publicKey])
+}
+
+model MobileAppUser {
+  id           String   @id
+  firstName    String
+  lastName     String
+  email        String?
+  phone        String   @unique
+  passwordHash String
+  userType     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+model SensitiveData {
+  walletId           String   @id
+  encryptedSecretKey String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  wallet             Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+}
+
+model Merchant {
+  id         String             @id
+  name       String
+  apiKey     String             @unique
+  assetCode  String             @unique
+  network    String
+  status     MerchantStatus     @default(ACTIVE)
+  notes      String?
+  configJson String
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  customers       MerchantCustomer[]
+  customerBatches MerchantCustomerBatch[]
+  employees       MerchantEmployee[]
+  products        Product[]
+  catalogOrders   CatalogOrder[]
+  ownedLoyaltyCards OwnedLoyaltyCard[]
+}
+
+
+model MerchantCustomerBatch {
+  id            String   @id
+  merchantId    String
+  batchType     String
+  source        String
+  status        String
+  fileName      String?
+  customerCount Int      @default(0)
+  requestJson   String?
+  resultJson    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  merchant      Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId, createdAt])
+  @@index([batchType, status])
+}
+
+model MerchantCustomer {
+  id                 String              @id
+  merchantId         String
+  externalCustomerId String
+  internalUserId     String              @unique
+  displayName        String?
+  phoneNumber        String?
+  email              String?
+  status             MerchantActorStatus @default(ACTIVE)
+  metadataJson       String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  merchant           Merchant            @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  orders             CatalogOrder[]
+  ownedLoyaltyCards  OwnedLoyaltyCard[]
+
+  @@unique([merchantId, externalCustomerId])
+  @@index([merchantId])
+}
+
+model MerchantEmployee {
+  id                 String                     @id
+  merchantId         String
+  externalEmployeeId String
+  internalEmployeeId String                     @unique
+  role               MerchantEmployeeRole       @default(STAFF)
+  displayName        String?
+  phoneNumber        String?
+  email              String?
+  status             MerchantActorStatus        @default(ACTIVE)
+  metadataJson       String?
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  merchant           Merchant                   @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  credential         MerchantEmployeeCredential?
+
+  @@unique([merchantId, externalEmployeeId])
+  @@index([merchantId])
+}
+
+model MerchantEmployeeCredential {
+  employeeId         String           @id
+  loginIdentifier    String
+  passwordHash       String
+  mustResetPassword  Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  employee           MerchantEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([loginIdentifier])
+}
+
+model Product {
+  id          String        @id
+  merchantId  String
+  productType ProductType   @default(STANDARD)
+  name        String
+  description String
+  price       Int
+  imageUrl    String?
+  status      ProductStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  merchant    Merchant      @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  orderItems   CatalogOrderItem[]
+  loyaltyCardInfo LoyaltyCardInfo?
+  ownedLoyaltyCards OwnedLoyaltyCard[]
+
+  @@index([merchantId, status])
+  @@index([merchantId, productType])
+}
+
+model CatalogOrder {
+  id                 String             @id
+  merchantId         String
+  customerId         String
+  address            String
+  billingPhoneNumber String
+  status             CatalogOrderStatus @default(PENDING)
+  itemCount          Int                @default(0)
+  totalAmount        Int                @default(0)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  merchant           Merchant           @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  customer           MerchantCustomer   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items              CatalogOrderItem[]
+  ownedLoyaltyCards  OwnedLoyaltyCard[]
+
+  @@index([merchantId, status, createdAt])
+  @@index([customerId, createdAt])
+}
+
+model CatalogOrderItem {
+  id                 String             @id
+  orderId            String
+  productId          String
+  productType        ProductType
+  productName        String
+  productDescription String
+  productImageUrl    String?
+  unitPrice          Int
+  quantity           Int
+  subtotal           Int
+  status             CatalogOrderStatus @default(PENDING)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  order              CatalogOrder       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product            Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  ownedLoyaltyCards  OwnedLoyaltyCard[]
+
+  @@index([orderId, status])
+  @@index([productId])
+}
+
+model LoyaltyCardInfo {
+  productId            String   @id
+  batchNumber          String   @unique
+  issuerBusinessName   String
+  termsCondition       String
+  expireDate           DateTime
+  cardIdPrefix         String
+  isFoc                Boolean  @default(false)
+  merchantPrivateNote  String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  product              Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model OwnedLoyaltyCard {
+  id                          String                 @id
+  customerOwnedCode           String                 @unique
+  merchantId                  String
+  customerId                  String
+  productId                   String
+  orderId                     String
+  orderItemId                 String
+  status                      OwnedLoyaltyCardStatus @default(ACTIVE)
+  deliveredAt                 DateTime
+  snapshotMerchantCode        String
+  snapshotMerchantName        String
+  snapshotProductName         String
+  snapshotProductDescription  String
+  snapshotImageUrl            String?
+  snapshotBatchNumber         String
+  snapshotIssuerBusinessName  String
+  snapshotTermsCondition      String
+  snapshotIssueDate           DateTime
+  snapshotExpireDate          DateTime
+  snapshotPrice               Int
+  snapshotIsFoc               Boolean                @default(false)
+  createdAt                   DateTime               @default(now())
+  updatedAt                   DateTime               @updatedAt
+  merchant                    Merchant               @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  customer                    MerchantCustomer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product                     Product                @relation(fields: [productId], references: [id], onDelete: Restrict)
+  order                       CatalogOrder           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem                   CatalogOrderItem       @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId, productId, deliveredAt])
+  @@index([customerId, deliveredAt])
+  @@index([orderId])
+  @@index([orderItemId])
+}
+
+
+
+
+
